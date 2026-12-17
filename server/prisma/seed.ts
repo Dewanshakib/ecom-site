@@ -2,6 +2,7 @@ import "dotenv/config";
 import { prisma } from "../src/lib/prisma.js";
 
 const SEED_USER = {
+  id: "11111111-1111-4111-8111-111111111111",
   name: "Ava Chen",
   email: "ava.chen@demo-shoes.local",
 };
@@ -9,20 +10,25 @@ const SEED_USER = {
 async function main() {
   await prisma.user.deleteMany({
     where: {
-      email: {
-        not: SEED_USER.email,
+      id: {
+        not: SEED_USER.id,
       },
     },
   });
 
   await prisma.user.upsert({
-    where: { email: SEED_USER.email },
-    update: { name: SEED_USER.name },
+    where: { id: SEED_USER.id },
+    update: {
+      name: SEED_USER.name,
+      email: SEED_USER.email,
+    },
     create: SEED_USER,
   });
 
   const count = await prisma.user.count();
-  console.log(`Seeded user (${SEED_USER.name}). Total users in DB: ${count}`);
+  console.log(
+    `Seeded user (${SEED_USER.name}, ${SEED_USER.id}). Total users in DB: ${count}`
+  );
 }
 
 main()
