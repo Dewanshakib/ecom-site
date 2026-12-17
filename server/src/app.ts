@@ -3,7 +3,6 @@ import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import { AppError, formatErrorEnvelope } from "./lib/errors.js";
 import { createOrdersRouter } from "./routes/orders.js";
-import { createUsersRouter } from "./routes/users.js";
 
 const healthRoute = createRoute({
   method: "get",
@@ -64,7 +63,6 @@ export function createApp() {
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 
-  app.route("/", createUsersRouter());
   app.route("/", createOrdersRouter());
 
   app.doc("/doc", {
