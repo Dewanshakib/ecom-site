@@ -3,9 +3,7 @@ import {
   ConfirmOrderRequestSchema,
   ConfirmOrderResponseSchema,
   EnvSchema,
-  UsersResponseSchema,
   type ConfirmOrderResponse,
-  type User,
 } from "@/lib/schemas";
 
 const parsedEnv = EnvSchema.safeParse({
@@ -50,26 +48,6 @@ async function parseErrorResponse(response: Response): Promise<ApiRequestError> 
   );
 }
 
-/**
- * Fetches seeded demo users from the backend API and validates them with Zod.
- */
-export async function fetchUsers(): Promise<User[]> {
-  const response = await fetch(`${API_BASE_URL}/api/users`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw await parseErrorResponse(response);
-  }
-
-  const data: unknown = await response.json();
-  return UsersResponseSchema.parse(data);
-}
-
 export interface ConfirmOrderParams {
   userId: string;
   amount: number;
@@ -90,7 +68,6 @@ export async function confirmOrder({
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Accept: "application/json",
       "Idempotent-Key": idempotentKey,
     },
     body: JSON.stringify(payload),
