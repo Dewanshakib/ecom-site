@@ -4,10 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
-  KeyRoundIcon,
   RefreshCwIcon,
   RotateCcwIcon,
-  ShieldCheckIcon,
   UserIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -21,14 +19,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -58,46 +48,31 @@ function formatCurrency(cents: number): string {
   }).format(cents / 100);
 }
 
-interface CheckoutErrorState {
-  message: string;
-  code?: string;
-  isConflict?: boolean;
-}
-
 export function OrderConfirmView() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [selectedUserId, setSelectedUserId] = useState<string>("");
-  const [isLoadingUsers, setIsLoadingUsers] = useState<boolean>(true);
-  const [usersError, setUsersError] = useState<string | null>(null);
+  const [activeUser, setActiveUser] = useState<User | null>(null);
+  const [isLoadingUser, setIsLoadingUser] = useState<boolean>(true);
+  const [userError, setUserError] = useState<string | null>(null);
 
-  const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
-  const [confirmError, setConfirmError] = useState<CheckoutErrorState | null>(
-    null
-  );
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<ConfirmOrderResponse | null>(
     null
   );
 
-  const loadUsers = useCallback(async () => {
-    setIsLoadingUsers(true);
-    setUsersError(null);
+  const loadUser = useCallback(async () => {
+    setIsLoadingUser(true);
+    setUserError(null);
     try {
       const fetched = await fetchUsers();
-      setUsers(fetched);
-      if (fetched.length > 0) {
-        setSelectedUserId((prev) =>
-          fetched.some((u) => u.id === prev) ? prev : fetched[0].id
-        );
-      }
+      setActiveUser(fetched[0] ?? null);
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
-          : `Unable to load demo users from ${API_BASE_URL}`;
-      setUsersError(message);
+          : `Unable to load demo user from ${API_BASE_URL}`;
+      setUserError(message);
     } finally {
-      setIsLoadingUsers(false);
+      setIsLoadingUser(false);
     }
   }, []);
 
@@ -105,31 +80,23 @@ export function OrderConfirmView() {
     let cancelled = false;
 
     async function initCheckout() {
-      const initialKey = getOrCreateCheckoutKey();
-      if (!cancelled) {
-        setCheckoutKey(initialKey);
-      }
+      getOrCreateCheckoutKey();
 
       try {
         const fetched = await fetchUsers();
         if (cancelled) return;
-        setUsers(fetched);
-        if (fetched.length > 0) {
-          setSelectedUserId((prev) =>
-            fetched.some((u) => u.id === prev) ? prev : fetched[0].id
-          );
-        }
-        setUsersError(null);
+        setActiveUser(fetched[0] ?? null);
+        setUserError(null);
       } catch (err) {
         if (cancelled) return;
         const message =
           err instanceof Error
             ? err.message
-            : `Unable to load demo users from ${API_BASE_URL}`;
-        setUsersError(message);
+            : `Unable to load demo user from ${API_BASE_URL}`;
+        setUserError(message);
       } finally {
         if (!cancelled) {
-          setIsLoadingUsers(false);
+          setIsLoadingUser(false);
         }
       }
     }
@@ -141,24 +108,6 @@ export function OrderConfirmView() {
     };
   }, []);
 
-  const activeUser = users.find((u) => u.id === selectedUserId) ?? null;
-
-  const handleUserChange = (nextUserId: string | null) => {
-    if (!nextUserId || isConfirming || nextUserId === selectedUserId) {
-      return;
-    }
-    setSelectedUserId(nextUserId);
-    setConfirmError(null);
-    clearCheckoutKey();
-    setCheckoutKey(getOrCreateCheckoutKey());
-  };
-
-  const handleResetConflictKey = () => {
-    clearCheckoutKey();
-    setCheckoutKey(getOrCreateCheckoutKey());
-    setConfirmError(null);
-  };
-
   const handleConfirmOrder = async () => {
     if (!activeUser || isConfirming) {
       return;
@@ -168,7 +117,6 @@ export function OrderConfirmView() {
     setConfirmError(null);
 
     const key = getOrCreateCheckoutKey();
-    setCheckoutKey(key);
 
     try {
       const result = await confirmOrder({
@@ -178,22 +126,16 @@ export function OrderConfirmView() {
       });
 
       clearCheckoutKey();
-      setCheckoutKey(null);
       setConfirmation(result);
     } catch (err) {
       if (err instanceof ApiRequestError) {
-        setConfirmError({
-          message: err.message,
-          code: err.code,
-          isConflict: err.status === 409,
-        });
+        setConfirmError(err.message);
       } else {
-        setConfirmError({
-          message:
-            err instanceof Error
-              ? err.message
-              : "Network error while confirming order. You can safely retry.",
-        });
+        setConfirmError(
+          err instanceof Error
+            ? err.message
+            : "Network error while confirming order. Please try again."
+        );
       }
     } finally {
       setIsConfirming(false);
@@ -204,7 +146,7 @@ export function OrderConfirmView() {
     setConfirmation(null);
     setConfirmError(null);
     clearCheckoutKey();
-    setCheckoutKey(getOrCreateCheckoutKey());
+    getOrCreateCheckoutKey();
   };
 
   return (
@@ -218,13 +160,8 @@ export function OrderConfirmView() {
             <Badge variant="secondary">Order Confirmation</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            Single-item footwear checkout with idempotent confirmation
+            Review your item and confirm your order
           </p>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <ShieldCheckIcon className="size-4 text-primary" />
-          <span>Protected by Idempotent-Key</span>
         </div>
       </header>
 
@@ -294,49 +231,47 @@ export function OrderConfirmView() {
           </Card>
         </section>
 
-        {/* Right Column: Demo User + Checkout Summary / Confirmed Receipt */}
+        {/* Right Column: Single Demo User + Order Summary / Confirmed Receipt */}
         <section
           aria-label="Checkout and confirmation"
           className="flex flex-col gap-6 lg:col-span-5"
         >
-          {/* Demo User Card */}
+          {/* Single Demo User Card */}
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <UserIcon className="size-4 text-muted-foreground" />
-                  Demo Customer
+                  Customer Profile
                 </CardTitle>
                 {activeUser && (
-                  <Badge variant="secondary" className="font-mono text-xs">
-                    Active
+                  <Badge variant="secondary" className="text-xs">
+                    Demo User
                   </Badge>
                 )}
               </div>
               <CardDescription>
-                Seeded account loaded from{" "}
-                <span className="font-mono text-xs">/api/users</span>
+                Account details for this checkout session
               </CardDescription>
             </CardHeader>
 
             <CardContent className="flex flex-col gap-4">
-              {isLoadingUsers ? (
+              {isLoadingUser ? (
                 <div className="flex flex-col gap-3">
-                  <Skeleton className="h-9 w-full" />
                   <Skeleton className="h-14 w-full" />
                 </div>
-              ) : usersError ? (
+              ) : userError ? (
                 <Alert variant="destructive">
                   <AlertCircleIcon />
                   <AlertTitle>Backend unreachable</AlertTitle>
                   <AlertDescription className="flex flex-col gap-3">
-                    <span>{usersError}</span>
+                    <span>{userError}</span>
                     <div>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        onClick={() => void loadUsers()}
+                        onClick={() => void loadUser()}
                       >
                         <RefreshCwIcon data-icon="inline-start" />
                         Retry
@@ -344,60 +279,32 @@ export function OrderConfirmView() {
                     </div>
                   </AlertDescription>
                 </Alert>
-              ) : users.length === 0 ? (
+              ) : !activeUser ? (
                 <Alert>
                   <AlertCircleIcon />
-                  <AlertTitle>No demo users found</AlertTitle>
+                  <AlertTitle>No demo user found</AlertTitle>
                   <AlertDescription>
-                    Run the server seed script to populate demo accounts.
+                    Run the server seed script to populate the demo account.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <>
-                  <Select
-                    value={selectedUserId}
-                    onValueChange={handleUserChange}
-                    disabled={isConfirming || Boolean(confirmation)}
-                  >
-                    <SelectTrigger
-                      aria-label="Select demo user"
-                      className="w-full"
-                    >
-                      <SelectValue placeholder="Choose a demo customer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {users.map((user) => (
-                          <SelectItem key={user.id} value={user.id}>
-                            {user.name} ({user.email})
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-
-                  {activeUser && (
-                    <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-foreground">
-                          {activeUser.name}
-                        </span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {activeUser.email}
-                        </span>
-                      </div>
-                      <Separator />
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          userId
-                        </span>
-                        <code className="truncate font-mono text-xs text-foreground">
-                          {activeUser.id}
-                        </code>
-                      </div>
-                    </div>
-                  )}
-                </>
+                <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">
+                      {activeUser.name}
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {activeUser.email}
+                    </span>
+                  </div>
+                  <Separator />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">userId</span>
+                    <code className="truncate font-mono text-xs text-foreground">
+                      {activeUser.id}
+                    </code>
+                  </div>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -411,12 +318,7 @@ export function OrderConfirmView() {
                     <CheckCircle2Icon className="size-4 text-primary" />
                     Order Confirmed
                   </CardTitle>
-                  <div className="flex items-center gap-1.5">
-                    {confirmation.idempotentReplay && (
-                      <Badge variant="outline">Idempotent Replay</Badge>
-                    )}
-                    <Badge>{confirmation.order.status}</Badge>
-                  </div>
+                  <Badge>{confirmation.order.status}</Badge>
                 </div>
                 <CardDescription>
                   Your order has been recorded and confirmed.
@@ -447,11 +349,6 @@ export function OrderConfirmView() {
                     </span>
                   </div>
                 </div>
-
-                <p className="text-xs text-muted-foreground">
-                  The checkout idempotency key has been cleared from{" "}
-                  <code className="font-mono">localStorage</code>.
-                </p>
               </CardContent>
 
               <CardFooter>
@@ -501,36 +398,10 @@ export function OrderConfirmView() {
                 {confirmError && (
                   <Alert variant="destructive">
                     <AlertCircleIcon />
-                    <AlertTitle>
-                      {confirmError.code ?? "Confirmation failed"}
-                    </AlertTitle>
-                    <AlertDescription className="flex flex-col gap-2">
-                      <span>{confirmError.message}</span>
-                      {confirmError.isConflict && (
-                        <div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleResetConflictKey}
-                          >
-                            Reset Checkout Key
-                          </Button>
-                        </div>
-                      )}
-                    </AlertDescription>
+                    <AlertTitle>Unable to confirm order</AlertTitle>
+                    <AlertDescription>{confirmError}</AlertDescription>
                   </Alert>
                 )}
-
-                <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs">
-                  <span className="flex items-center gap-1.5 text-muted-foreground">
-                    <KeyRoundIcon className="size-3.5" />
-                    Idempotency key
-                  </span>
-                  <code className="max-w-[190px] truncate font-mono text-foreground">
-                    {checkoutKey ?? "Initializing..."}
-                  </code>
-                </div>
               </CardContent>
 
               <CardFooter>
@@ -538,7 +409,7 @@ export function OrderConfirmView() {
                   type="button"
                   size="lg"
                   className="w-full"
-                  disabled={isConfirming || !activeUser || isLoadingUsers}
+                  disabled={isConfirming || !activeUser || isLoadingUser}
                   onClick={() => void handleConfirmOrder()}
                 >
                   {isConfirming ? (
