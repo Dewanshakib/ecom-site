@@ -6,7 +6,6 @@ import {
   CheckCircle2Icon,
   RefreshCwIcon,
   RotateCcwIcon,
-  UserIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -20,7 +19,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
   API_BASE_URL,
@@ -69,7 +67,7 @@ export function OrderConfirmView() {
       const message =
         err instanceof Error
           ? err.message
-          : `Unable to load demo user from ${API_BASE_URL}`;
+          : `Unable to reach store service at ${API_BASE_URL}`;
       setUserError(message);
     } finally {
       setIsLoadingUser(false);
@@ -92,7 +90,7 @@ export function OrderConfirmView() {
         const message =
           err instanceof Error
             ? err.message
-            : `Unable to load demo user from ${API_BASE_URL}`;
+            : `Unable to reach store service at ${API_BASE_URL}`;
         setUserError(message);
       } finally {
         if (!cancelled) {
@@ -231,85 +229,11 @@ export function OrderConfirmView() {
           </Card>
         </section>
 
-        {/* Right Column: Single Demo User + Order Summary / Confirmed Receipt */}
+        {/* Right Column: Order Summary / Confirmed Receipt */}
         <section
           aria-label="Checkout and confirmation"
           className="flex flex-col gap-6 lg:col-span-5"
         >
-          {/* Single Demo User Card */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-base">
-                  <UserIcon className="size-4 text-muted-foreground" />
-                  Customer Profile
-                </CardTitle>
-                {activeUser && (
-                  <Badge variant="secondary" className="text-xs">
-                    Demo User
-                  </Badge>
-                )}
-              </div>
-              <CardDescription>
-                Account details for this checkout session
-              </CardDescription>
-            </CardHeader>
-
-            <CardContent className="flex flex-col gap-4">
-              {isLoadingUser ? (
-                <div className="flex flex-col gap-3">
-                  <Skeleton className="h-14 w-full" />
-                </div>
-              ) : userError ? (
-                <Alert variant="destructive">
-                  <AlertCircleIcon />
-                  <AlertTitle>Backend unreachable</AlertTitle>
-                  <AlertDescription className="flex flex-col gap-3">
-                    <span>{userError}</span>
-                    <div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void loadUser()}
-                      >
-                        <RefreshCwIcon data-icon="inline-start" />
-                        Retry
-                      </Button>
-                    </div>
-                  </AlertDescription>
-                </Alert>
-              ) : !activeUser ? (
-                <Alert>
-                  <AlertCircleIcon />
-                  <AlertTitle>No demo user found</AlertTitle>
-                  <AlertDescription>
-                    Run the server seed script to populate the demo account.
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-foreground">
-                      {activeUser.name}
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {activeUser.email}
-                    </span>
-                  </div>
-                  <Separator />
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">userId</span>
-                    <code className="truncate font-mono text-xs text-foreground">
-                      {activeUser.id}
-                    </code>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Order Summary or Confirmed Receipt */}
           {confirmation ? (
             <Card className="border-primary/30">
               <CardHeader>
@@ -333,12 +257,6 @@ export function OrderConfirmView() {
                       {confirmation.order.id}
                     </code>
                   </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-muted-foreground">User ID</span>
-                    <code className="truncate font-mono text-foreground">
-                      {confirmation.order.userId}
-                    </code>
-                  </div>
                   <Separator />
                   <div className="flex items-center justify-between gap-2 text-sm">
                     <span className="font-medium text-foreground">
@@ -359,7 +277,7 @@ export function OrderConfirmView() {
                   onClick={handleStartNewOrder}
                 >
                   <RotateCcwIcon data-icon="inline-start" />
-                  Start New Demo Order
+                  Place Another Order
                 </Button>
               </CardFooter>
             </Card>
@@ -394,6 +312,27 @@ export function OrderConfirmView() {
                     </span>
                   </div>
                 </div>
+
+                {userError && (
+                  <Alert variant="destructive">
+                    <AlertCircleIcon />
+                    <AlertTitle>Store service unavailable</AlertTitle>
+                    <AlertDescription className="flex flex-col gap-3">
+                      <span>{userError}</span>
+                      <div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void loadUser()}
+                        >
+                          <RefreshCwIcon data-icon="inline-start" />
+                          Retry
+                        </Button>
+                      </div>
+                    </AlertDescription>
+                  </Alert>
+                )}
 
                 {confirmError && (
                   <Alert variant="destructive">
