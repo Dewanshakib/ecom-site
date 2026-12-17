@@ -3,7 +3,5 @@ node_modules/
 .env.*
 !.env.example
 dist/
-.next/
-out/
-server/src/generated/
+src/generated/
 *.tsbuildinfo
