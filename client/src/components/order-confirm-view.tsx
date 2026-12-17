@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   AlertCircleIcon,
@@ -125,15 +126,15 @@ export function OrderConfirmView() {
         >
           <Card>
             <CardContent className="flex flex-col gap-6 pt-6">
-              {/* Intentionally empty shoe image container for future user asset */}
-              <div
-                aria-label="Shoe image slot (intentionally empty)"
-                className="relative flex aspect-[4/3] w-full items-center justify-center rounded-lg border border-dashed border-border bg-muted/40"
-              >
-                <span className="pointer-events-none absolute top-3 left-3 size-3 border-t border-l border-muted-foreground/30" />
-                <span className="pointer-events-none absolute top-3 right-3 size-3 border-t border-r border-muted-foreground/30" />
-                <span className="pointer-events-none absolute bottom-3 left-3 size-3 border-b border-l border-muted-foreground/30" />
-                <span className="pointer-events-none absolute right-3 bottom-3 size-3 border-r border-b border-muted-foreground/30" />
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-border bg-muted/40">
+                <Image
+                  src="/shoe.jpg"
+                  alt={SHOE_PRODUCT.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 560px"
+                  className="object-cover"
+                />
               </div>
 
               <div className="flex flex-col gap-4">
