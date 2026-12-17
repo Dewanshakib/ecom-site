@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+.next/
+out/
+server/src/generated/
+*.tsbuildinfo
