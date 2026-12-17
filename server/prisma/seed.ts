@@ -1,32 +1,28 @@
 import "dotenv/config";
 import { prisma } from "../src/lib/prisma.js";
 
-const DEMO_USERS = [
-  {
-    name: "Ava Chen",
-    email: "ava.chen@demo-shoes.local",
-  },
-  {
-    name: "Marcus Reid",
-    email: "marcus.reid@demo-shoes.local",
-  },
-  {
-    name: "Priya Patel",
-    email: "priya.patel@demo-shoes.local",
-  },
-];
+const SEED_USER = {
+  name: "Ava Chen",
+  email: "ava.chen@demo-shoes.local",
+};
 
 async function main() {
-  for (const user of DEMO_USERS) {
-    await prisma.user.upsert({
-      where: { email: user.email },
-      update: { name: user.name },
-      create: user,
-    });
-  }
+  await prisma.user.deleteMany({
+    where: {
+      email: {
+        not: SEED_USER.email,
+      },
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: SEED_USER.email },
+    update: { name: SEED_USER.name },
+    create: SEED_USER,
+  });
 
   const count = await prisma.user.count();
-  console.log(`Seeded demo users. Total users in DB: ${count}`);
+  console.log(`Seeded user (${SEED_USER.name}). Total users in DB: ${count}`);
 }
 
 main()

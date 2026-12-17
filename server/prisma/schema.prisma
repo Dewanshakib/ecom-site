@@ -13,12 +13,11 @@ enum OrderStatus {
 }
 
 model User {
-  id           String        @id @default(uuid())
-  name         String
-  email        String        @unique
-  created_at   DateTime      @default(now())
-  orders       Order[]
-  idempotencies Idempotency[]
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  created_at DateTime @default(now())
+  orders     Order[]
 }
 
 model Order {
@@ -40,7 +39,6 @@ model Idempotency {
   order_id     String   @unique
   request_hash String
   created_at   DateTime @default(now())
-  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   order        Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
 
   @@id([user_id, key])
