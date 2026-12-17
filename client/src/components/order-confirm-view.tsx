@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircleIcon,
   CheckCircle2Icon,
-  RefreshCwIcon,
   RotateCcwIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -20,14 +19,14 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  API_BASE_URL,
-  ApiRequestError,
-  confirmOrder,
-  fetchUsers,
-} from "@/lib/api";
+import { ApiRequestError, confirmOrder } from "@/lib/api";
 import { clearCheckoutKey, getOrCreateCheckoutKey } from "@/lib/idempotency";
-import type { ConfirmOrderResponse, User } from "@/lib/schemas";
+import type { ConfirmOrderResponse } from "@/lib/schemas";
+
+const IMPLICIT_USER = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Ava Chen",
+} as const;
 
 const SHOE_PRODUCT = {
   sku: "AS-RUN-010",
@@ -47,67 +46,18 @@ function formatCurrency(cents: number): string {
 }
 
 export function OrderConfirmView() {
-  const [activeUser, setActiveUser] = useState<User | null>(null);
-  const [isLoadingUser, setIsLoadingUser] = useState<boolean>(true);
-  const [userError, setUserError] = useState<string | null>(null);
-
   const [isConfirming, setIsConfirming] = useState<boolean>(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<ConfirmOrderResponse | null>(
     null
   );
 
-  const loadUser = useCallback(async () => {
-    setIsLoadingUser(true);
-    setUserError(null);
-    try {
-      const fetched = await fetchUsers();
-      setActiveUser(fetched[0] ?? null);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : `Unable to reach store service at ${API_BASE_URL}`;
-      setUserError(message);
-    } finally {
-      setIsLoadingUser(false);
-    }
-  }, []);
-
   useEffect(() => {
-    let cancelled = false;
-
-    async function initCheckout() {
-      getOrCreateCheckoutKey();
-
-      try {
-        const fetched = await fetchUsers();
-        if (cancelled) return;
-        setActiveUser(fetched[0] ?? null);
-        setUserError(null);
-      } catch (err) {
-        if (cancelled) return;
-        const message =
-          err instanceof Error
-            ? err.message
-            : `Unable to reach store service at ${API_BASE_URL}`;
-        setUserError(message);
-      } finally {
-        if (!cancelled) {
-          setIsLoadingUser(false);
-        }
-      }
-    }
-
-    void initCheckout();
-
-    return () => {
-      cancelled = true;
-    };
+    getOrCreateCheckoutKey();
   }, []);
 
   const handleConfirmOrder = async () => {
-    if (!activeUser || isConfirming) {
+    if (isConfirming) {
       return;
     }
 
@@ -118,7 +68,7 @@ export function OrderConfirmView() {
 
     try {
       const result = await confirmOrder({
-        userId: activeUser.id,
+        userId: IMPLICIT_USER.id,
         amount: SHOE_PRODUCT.amountCents,
         idempotentKey: key,
       });
@@ -162,11 +112,9 @@ export function OrderConfirmView() {
           </p>
         </div>
 
-        {activeUser && (
-          <span className="text-sm font-medium text-foreground">
-            {activeUser.name}
-          </span>
-        )}
+        <span className="text-sm font-medium text-foreground">
+          {IMPLICIT_USER.name}
+        </span>
       </header>
 
       <main className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
@@ -319,27 +267,6 @@ export function OrderConfirmView() {
                   </div>
                 </div>
 
-                {userError && (
-                  <Alert variant="destructive">
-                    <AlertCircleIcon />
-                    <AlertTitle>Store service unavailable</AlertTitle>
-                    <AlertDescription className="flex flex-col gap-3">
-                      <span>{userError}</span>
-                      <div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => void loadUser()}
-                        >
-                          <RefreshCwIcon data-icon="inline-start" />
-                          Retry
-                        </Button>
-                      </div>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
                 {confirmError && (
                   <Alert variant="destructive">
                     <AlertCircleIcon />
@@ -354,7 +281,7 @@ export function OrderConfirmView() {
                   type="button"
                   size="lg"
                   className="w-full"
-                  disabled={isConfirming || !activeUser || isLoadingUser}
+                  disabled={isConfirming}
                   onClick={() => void handleConfirmOrder()}
                 >
                   {isConfirming ? (
