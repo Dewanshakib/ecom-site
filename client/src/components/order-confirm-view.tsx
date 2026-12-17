@@ -161,6 +161,12 @@ export function OrderConfirmView() {
             Review your item and confirm your order
           </p>
         </div>
+
+        {activeUser && (
+          <span className="text-sm font-medium text-foreground">
+            {activeUser.name}
+          </span>
+        )}
       </header>
 
       <main className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
