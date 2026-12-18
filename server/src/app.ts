@@ -97,7 +97,6 @@ export function createApp() {
       <li><a href="/ui">Swagger UI</a> (<code>GET /ui</code>)</li>
       <li><a href="/doc">OpenAPI 3.1 Spec</a> (<code>GET /doc</code>)</li>
       <li><a href="/health">Health Check</a> (<code>GET /health</code>)</li>
-      <li><a href="/api/users">Demo Users</a> (<code>GET /api/users</code>)</li>
       <li><a href="/api/orders">Orders</a> (<code>GET /api/orders</code>)</li>
     </ul>
   </body>
