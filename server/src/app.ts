@@ -56,10 +56,53 @@ export function createApp() {
 
     console.error("Unhandled error:", err);
     return c.json(
-      formatErrorEnvelope("INTERNAL_SERVER_ERROR", "An unexpected error occurred."),
+      formatErrorEnvelope(
+        "INTERNAL_SERVER_ERROR",
+        "An unexpected error occurred."
+      ),
       500
     );
   });
+
+  app.get("/", (c) =>
+    c.html(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mini E-Commerce Order API</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        max-width: 680px;
+        margin: 4rem auto;
+        padding: 0 1.5rem;
+        line-height: 1.6;
+      }
+      h1 { margin-bottom: 0.25rem; }
+      .subtitle { opacity: 0.75; margin-top: 0; }
+      ul { padding-left: 1.25rem; }
+      li { margin: 0.5rem 0; }
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Mini E-Commerce Order API</h1>
+    <p class="subtitle">Hono.js + Prisma v7 API demonstrating transactional idempotent order confirmation.</p>
+    <ul>
+      <li><a href="/ui">Swagger UI</a> (<code>GET /ui</code>)</li>
+      <li><a href="/doc">OpenAPI 3.1 Spec</a> (<code>GET /doc</code>)</li>
+      <li><a href="/health">Health Check</a> (<code>GET /health</code>)</li>
+      <li><a href="/api/users">Demo Users</a> (<code>GET /api/users</code>)</li>
+      <li><a href="/api/orders">Orders</a> (<code>GET /api/orders</code>)</li>
+    </ul>
+  </body>
+</html>`)
+  );
 
   app.openapi(healthRoute, (c) => c.json({ status: "ok" as const }, 200));
 
