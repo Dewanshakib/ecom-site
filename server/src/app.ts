@@ -38,12 +38,21 @@ export function createApp() {
     },
   });
 
-  const clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:3000";
+  const envOrigins = (process.env.CLIENT_ORIGIN ?? process.env.CLIENT_URL ?? "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+  const allowedOrigins = new Set([
+    "http://localhost:3000",
+    "https://ecom-site-alpha-three.vercel.app",
+    ...envOrigins,
+  ]);
 
   app.use(
     "*",
     cors({
-      origin: clientOrigin,
+      origin: (origin) => (allowedOrigins.has(origin) ? origin : null),
       allowMethods: ["GET", "POST", "OPTIONS"],
       allowHeaders: ["Content-Type", "Idempotent-Key"],
     })
